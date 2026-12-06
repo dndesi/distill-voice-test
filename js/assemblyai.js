@@ -307,7 +307,9 @@ async function processFile(file) {
     setProgress(92, 'Archiviere…', icon('check-circle',12,'margin-right:5px;color:var(--green)') + ' Transkription fertig\n' + icon('save',12,'margin-right:5px') + ' Speichere ins Archiv…');
 
     // Schritt 5: Lokal archivieren (inkl. Audiodatei)
-    const saved = await saveToArchive(session, file);
+    // v7.2: Häkchen "Audiodatei in Google Drive speichern" (Standard an) – abgewählt: nur JSON
+    const keepAudio = document.getElementById('saveAudioToDrive')?.checked !== false;
+    const saved = await saveToArchive(session, keepAudio ? file : null);
     setProgress(96, 'Lösche bei AssemblyAI…', saved
       ? icon('check-circle',12,'margin-right:5px;color:var(--green)') + ' Im Archiv-Ordner gespeichert\n' + icon('trash-2',12,'margin-right:5px') + ' Lösche bei AssemblyAI…'
       : icon('download',12,'margin-right:5px') + ' Als Download gespeichert\n' + icon('trash-2',12,'margin-right:5px') + ' Lösche bei AssemblyAI…');

@@ -330,7 +330,9 @@ async function startSamsungImport() {
   await saveSessions();
 
   // Audio (nur bei Einzeldatei) in Drive archivieren
-  if (_importAudioFile && createdSessions.length === 1) {
+  // v7.2: nur wenn Häkchen "Audiodatei in Google Drive speichern" gesetzt ist (Standard an)
+  const keepAudio = document.getElementById('importSaveAudioToDrive')?.checked !== false;
+  if (_importAudioFile && keepAudio && createdSessions.length === 1) {
     saveToArchive(createdSessions[0], _importAudioFile).catch(() => {});
   }
 

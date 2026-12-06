@@ -2,7 +2,10 @@
 > Pflichtlektüre vor jeder Coding-Session. Bei jeder Versionsänderung aktualisieren.
 
 ## Aktuelle Version
-**v7.1** (Stand: 02.10.2026)
+**v7.2** (Stand: 06.12.2026)
+- Feature: Häkchen „Audiodatei in Google Drive speichern" beim Anlegen einer Sitzung – Audio-Tab Schritt 4 (`#saveAudioToDrive`) und Import-Tab bei der optionalen Audiodatei (`#importSaveAudioToDrive`), beide standardmäßig angehakt, nicht persistiert (nach Neuladen wieder an). Abgewählt: `assemblyai.js` bzw. `import.js` rufen `saveToArchive()` ohne Audiodatei auf → nur Sitzungs-JSON in Drive, kein `_audioId`. `saveToArchive()` selbst unverändert. Teilen-Overlay (`processImportedText()`, app.js) bewusst nicht betroffen.
+
+## v7.1 (Stand: 02.10.2026)
 - Fix: `exportTranscriptMd()` und `exportTranscriptPdf()` (`js/claude.js`) lösten Sprechernamen im Transkript-Export bisher über ein hartcodiertes A/B-Ternary auf (`u.speaker === 'A' ? speakerA : speakerB`) – ein 3. oder 4. Sprecher (`session.speakers[]`, seit v6.66) fiel dadurch fälschlich in den B-Zweig und wurde mit Sprecher B zu einem Textblock verschmolzen, statt als eigene Person im Export zu erscheinen. Fix: beide Funktionen nutzen jetzt die bereits vorhandene, generische `getSpeakerName(u.speaker, session)` – dieselbe Funktion, die Analyse-Export und Gesprächs-Chat schon korrekt verwendeten.
 
 ## v7.0 (Stand: 02.10.2026)
