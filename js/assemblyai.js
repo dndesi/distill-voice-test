@@ -357,25 +357,58 @@ async function uploadAudio(file) {
     body = new Blob([await file.arrayBuffer()], { type: MIME_NORMALIZE[file.type] });
   }
 
-  let res;
-  try {
-    res = await fetch(`${assemblyBase()}/v2/upload`, {
-      method: 'POST',
-      headers: { 'authorization': apiKey, 'transfer-encoding': 'chunked' },
-      body,
-    });
-  } catch (networkErr) {
-    throw new Error(`Netzwerkfehler beim Upload – mögliche Ursache: CORS oder keine Internetverbindung. Details: ${networkErr.message}`);
-  }
-  if (res.status === 401) throw new Error('API-Key ungültig (401). Bitte überprüfe deinen AssemblyAI-Key.');
-  if (res.status === 400) throw new Error('Ungültige Anfrage (400). Dateiformat möglicherweise nicht unterstützt.');
-  if (!res.ok) {
-    let body = '';
-    try { body = await res.text(); } catch(e) {}
-    throw new Error(`Upload fehlgeschlagen: HTTP ${res.status}. ${body}`);
-  }
-  const data = await res.json();
-  return data.upload_url;
+  // v7.3: XMLHttpRequest statt fetch() – fetch() meldet keinen Upload-Fortschritt, der Balken
+  // stand bei großen Dateien (z.B. 450 MB) minutenlang scheinbar eingefroren auf 15 %.
+  // Jetzt echter Fortschritt (15 → 35 %) + Abbruch, wenn 60 s lang kein Byte mehr ankommt.
+  // Bewusst kein festes Gesamt-Zeitlimit: große Dateien dürfen über langsames Netz lange dauern.
+  const STALL_MS = 60000;
+  const totalMb = (body.size / 1048576).toFixed(0);
+
+  const { status, text } = await new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    let lastProgressAt = Date.now();
+    let stalled = false;
+
+    const stallCheck = setInterval(() => {
+      if (Date.now() - lastProgressAt > STALL_MS) {
+        stalled = true;
+        clearInterval(stallCheck);
+        xhr.abort();
+      }
+    }, 5000);
+
+    xhr.upload.onprogress = e => {
+      lastProgressAt = Date.now();
+      if (!e.lengthComputable) return;
+      const pct = Math.round((e.loaded / e.total) * 100);
+      const doneMb = (e.loaded / 1048576).toFixed(0);
+      setProgress(15 + pct * 0.2, `Upload ${pct} %`,
+        icon('cloud',12,'margin-right:5px') + ` Upload zu AssemblyAI… ${doneMb} von ${totalMb} MB`);
+    };
+    // Upload vollständig gesendet – ab jetzt wartet nur noch die Server-Antwort
+    xhr.upload.onload = () => clearInterval(stallCheck);
+
+    xhr.onload  = () => { clearInterval(stallCheck); resolve({ status: xhr.status, text: xhr.responseText }); };
+    xhr.onerror = () => {
+      clearInterval(stallCheck);
+      reject(new Error('Netzwerkfehler beim Upload – mögliche Ursache: CORS oder keine Internetverbindung.'));
+    };
+    xhr.onabort = () => {
+      clearInterval(stallCheck);
+      reject(new Error(stalled
+        ? `Upload hängt – seit ${STALL_MS / 1000} Sekunden keine Verbindung zu AssemblyAI. Bitte Internetverbindung prüfen und erneut versuchen.`
+        : 'Upload abgebrochen.'));
+    };
+
+    xhr.open('POST', `${assemblyBase()}/v2/upload`);
+    xhr.setRequestHeader('authorization', apiKey);
+    xhr.send(body);
+  });
+
+  if (status === 401) throw new Error('API-Key ungültig (401). Bitte überprüfe deinen AssemblyAI-Key.');
+  if (status === 400) throw new Error('Ungültige Anfrage (400). Dateiformat möglicherweise nicht unterstützt.');
+  if (status < 200 || status >= 300) throw new Error(`Upload fehlgeschlagen: HTTP ${status}. ${text}`);
+  return JSON.parse(text).upload_url;
 }
 
 // v6.66: Sprecher C/D (und ggf. weitere) aus dem AssemblyAI-Diarization-Ergebnis ins

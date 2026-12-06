@@ -2,7 +2,11 @@
 > Pflichtlektüre vor jeder Coding-Session. Bei jeder Versionsänderung aktualisieren.
 
 ## Aktuelle Version
-**v7.2** (Stand: 06.12.2026)
+**v7.3** (Stand: 06.12.2026)
+- Fix/UX: Upload zu AssemblyAI wirkte bei großen Dateien (Test: ~450 MB) eingefroren – der Balken stand während des gesamten Uploads auf 15 %, und `fetch()` hatte kein Zeitlimit, sodass eine stockende Verbindung endlos ohne Fehlermeldung hängen konnte. `uploadAudio()` (`js/assemblyai.js`) nutzt jetzt `XMLHttpRequest` mit `upload.onprogress` (fetch liefert keinen Upload-Fortschritt): Balken läuft 15 → 35 % mit, Log zeigt „x von y MB". Stillstandsprüfung (alle 5 s): kommt 60 s lang kein Fortschritt, wird per `xhr.abort()` mit klarer Meldung abgebrochen. Bewusst kein festes Gesamt-Zeitlimit (große Dateien über langsames Netz sollen nicht abbrechen). Fehlermeldungen für 401/400/HTTP-Fehler unverändert. Per Node-Mock verifiziert (Erfolg, Netzwerkfehler, Stillstand; Timer wird in allen Fällen beendet).
+- Arbeitsregel (nach v6.97-Textfehler): Versionsnummer nur noch gezielt in Script-/CSS-/Manifest-Tags und Badge ersetzen, nie global in index.html – sonst werden historische Changelog-Texte mit `?v=`-Angaben verfälscht.
+
+## v7.2 (Stand: 06.12.2026)
 - Feature: Häkchen „Audiodatei in Google Drive speichern" beim Anlegen einer Sitzung – Audio-Tab Schritt 4 (`#saveAudioToDrive`) und Import-Tab bei der optionalen Audiodatei (`#importSaveAudioToDrive`), beide standardmäßig angehakt, nicht persistiert (nach Neuladen wieder an). Abgewählt: `assemblyai.js` bzw. `import.js` rufen `saveToArchive()` ohne Audiodatei auf → nur Sitzungs-JSON in Drive, kein `_audioId`. `saveToArchive()` selbst unverändert. Teilen-Overlay (`processImportedText()`, app.js) bewusst nicht betroffen.
 
 ## v7.1 (Stand: 02.10.2026)
@@ -380,6 +384,8 @@ Aktuelle Kacheln: Rollen (v5.89), Foto-Analyse, Lesezeichen, Kontakte/Themen, Au
 ## Changelog-Highlights (letzte Versionen)
 | Version | Datum | Feature/Fix |
 |---|---|---|
+| v7.3 | 06.12.2026 | Fix/UX: AssemblyAI-Upload mit echtem Fortschritt (XMLHttpRequest, MB-Anzeige) + Abbruch nach 60 s Stillstand |
+| v7.2 | 06.12.2026 | Feature: Häkchen „Audiodatei in Google Drive speichern" (Audio- und Import-Tab, Standard an) |
 | v7.1 | 02.10.2026 | Fix: Sprecher C/D fehlten im Transkript-MD-/PDF-Export – getSpeakerName() statt hartcodiertem A/B-Ternary |
 | v7.0 | 02.10.2026 | Fix: eigener Name ("Ich") im MD-Export-Frontmatter – wird jetzt durch ownerName ersetzt |
 | v6.99 | 02.10.2026 | Fix: MD-Export-Frontmatter – teilnehmer-Liste bezog Sprecher C/D und Beteiligte Personen nicht ein, jetzt alle vier Quellen vereint + dedupliziert |
