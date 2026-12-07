@@ -2,7 +2,11 @@
 > Pflichtlektüre vor jeder Coding-Session. Bei jeder Versionsänderung aktualisieren.
 
 ## Aktuelle Version
-**v7.3** (Stand: 06.12.2026)
+**v7.4** (Stand: 07.12.2026)
+- Feature: Upload zu AssemblyAI abbrechen. Neuer Knopf `#progressCancelBtn` („Upload abbrechen") in `#progressCard` (`index.html`), nur während des Uploads sichtbar. `js/assemblyai.js`: neue Globale `_currentUploadXhr`/`_uploadCancelledByUser` + `cancelUpload()`; `uploadAudio()` blendet den Knopf beim Start ein und über ein gemeinsames `done()` (Upload gesendet, Erfolg, Fehler, Abbruch) wieder aus. Nutzer-Abbruch wirft einen Fehler mit `name = 'UploadCancelled'` – `processFile()` entfernt daraufhin die noch leere Sitzung aus `sessions[]` und zeigt einen Toast statt `showErrorCard()`. Stillstands-Abbruch (v7.3) und Netzwerkfehler weiterhin mit Fehlerkarte. Bewusst nicht umgesetzt (mit Daniel abgestimmt): Abbrechen während der laufenden Transkription – der Auftrag liefe bei AssemblyAI trotzdem weiter und würde berechnet. Per Node-Mock verifiziert (Erfolg, Netzwerkfehler, Nutzer-Abbruch, Stillstand; Knopf/Timer/XHR-Referenz in allen Fällen sauber zurückgesetzt).
+- Nicht umgesetzt (von Daniel zurückgestellt): Gliederung nach Kapitelmarken aus Hörbuchdateien und Zeitstempel im Transkript-MD-Export – technisch machbar (Utterances haben `start`, Kapitelmarken ließen sich je nach Format – m4b/m4a bzw. mp3 – im Browser auslesen), Format noch nicht geklärt.
+
+## v7.3 (Stand: 06.12.2026)
 - Fix/UX: Upload zu AssemblyAI wirkte bei großen Dateien (Test: ~450 MB) eingefroren – der Balken stand während des gesamten Uploads auf 15 %, und `fetch()` hatte kein Zeitlimit, sodass eine stockende Verbindung endlos ohne Fehlermeldung hängen konnte. `uploadAudio()` (`js/assemblyai.js`) nutzt jetzt `XMLHttpRequest` mit `upload.onprogress` (fetch liefert keinen Upload-Fortschritt): Balken läuft 15 → 35 % mit, Log zeigt „x von y MB". Stillstandsprüfung (alle 5 s): kommt 60 s lang kein Fortschritt, wird per `xhr.abort()` mit klarer Meldung abgebrochen. Bewusst kein festes Gesamt-Zeitlimit (große Dateien über langsames Netz sollen nicht abbrechen). Fehlermeldungen für 401/400/HTTP-Fehler unverändert. Per Node-Mock verifiziert (Erfolg, Netzwerkfehler, Stillstand; Timer wird in allen Fällen beendet).
 - Arbeitsregel (nach v6.97-Textfehler): Versionsnummer nur noch gezielt in Script-/CSS-/Manifest-Tags und Badge ersetzen, nie global in index.html – sonst werden historische Changelog-Texte mit `?v=`-Angaben verfälscht.
 
@@ -384,6 +388,7 @@ Aktuelle Kacheln: Rollen (v5.89), Foto-Analyse, Lesezeichen, Kontakte/Themen, Au
 ## Changelog-Highlights (letzte Versionen)
 | Version | Datum | Feature/Fix |
 |---|---|---|
+| v7.4 | 07.12.2026 | Feature: Knopf „Upload abbrechen" während des AssemblyAI-Uploads – leere Sitzung wird entfernt, Toast statt Fehlerkarte |
 | v7.3 | 06.12.2026 | Fix/UX: AssemblyAI-Upload mit echtem Fortschritt (XMLHttpRequest, MB-Anzeige) + Abbruch nach 60 s Stillstand |
 | v7.2 | 06.12.2026 | Feature: Häkchen „Audiodatei in Google Drive speichern" (Audio- und Import-Tab, Standard an) |
 | v7.1 | 02.10.2026 | Fix: Sprecher C/D fehlten im Transkript-MD-/PDF-Export – getSpeakerName() statt hartcodiertem A/B-Ternary |

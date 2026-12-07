@@ -330,6 +330,17 @@ async function processFile(file) {
     }, 1500);
 
   } catch (err) {
+    // v7.4: bewusster Abbruch durch den Nutzer – leere Sitzung wieder entfernen, keine Fehlerkarte
+    if (err.name === 'UploadCancelled') {
+      const idx = sessions.findIndex(s => s.id === session.id);
+      if (idx !== -1) sessions.splice(idx, 1);
+      if (currentSessionId === session.id) currentSessionId = null;
+      saveSessions();
+      renderSessionsList();
+      hideProgress();
+      showToast('Upload abgebrochen', 'warning');
+      return;
+    }
     session.status = 'error';
     session.error = err.message;
     saveSessions();
@@ -343,6 +354,16 @@ async function processFile(file) {
 // ═══════════════════════════════════════════════════
 // ASSEMBLYAI API
 // ═══════════════════════════════════════════════════
+// v7.4: laufender Upload (für den Abbrechen-Knopf in der Fortschrittsanzeige)
+let _currentUploadXhr = null;
+let _uploadCancelledByUser = false;
+
+function cancelUpload() {
+  if (!_currentUploadXhr) return;
+  _uploadCancelledByUser = true;
+  _currentUploadXhr.abort();
+}
+
 async function uploadAudio(file) {
   // v5.66: MIME-Typ normalisieren – Android-Dateipicker liefert audio/x-wav,
   // das AssemblyAI nicht erkennt. Normalisierung → audio/wav behebt den Transcoding-Fehler.
@@ -364,10 +385,20 @@ async function uploadAudio(file) {
   const STALL_MS = 60000;
   const totalMb = (body.size / 1048576).toFixed(0);
 
+  const cancelBtn = document.getElementById('progressCancelBtn');
   const { status, text } = await new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     let lastProgressAt = Date.now();
     let stalled = false;
+    // v7.4: Abbrechen-Knopf nur während des Uploads anbieten
+    _currentUploadXhr = xhr;
+    _uploadCancelledByUser = false;
+    if (cancelBtn) cancelBtn.style.display = '';
+    const done = () => {
+      clearInterval(stallCheck);
+      _currentUploadXhr = null;
+      if (cancelBtn) cancelBtn.style.display = 'none';
+    };
 
     const stallCheck = setInterval(() => {
       if (Date.now() - lastProgressAt > STALL_MS) {
@@ -386,15 +417,22 @@ async function uploadAudio(file) {
         icon('cloud',12,'margin-right:5px') + ` Upload zu AssemblyAI… ${doneMb} von ${totalMb} MB`);
     };
     // Upload vollständig gesendet – ab jetzt wartet nur noch die Server-Antwort
-    xhr.upload.onload = () => clearInterval(stallCheck);
+    // (Stillstandsprüfung und Abbrechen-Knopf enden hier)
+    xhr.upload.onload = () => done();
 
-    xhr.onload  = () => { clearInterval(stallCheck); resolve({ status: xhr.status, text: xhr.responseText }); };
+    xhr.onload  = () => { done(); resolve({ status: xhr.status, text: xhr.responseText }); };
     xhr.onerror = () => {
-      clearInterval(stallCheck);
+      done();
       reject(new Error('Netzwerkfehler beim Upload – mögliche Ursache: CORS oder keine Internetverbindung.'));
     };
     xhr.onabort = () => {
-      clearInterval(stallCheck);
+      done();
+      if (_uploadCancelledByUser) {
+        const err = new Error('Upload abgebrochen.');
+        err.name = 'UploadCancelled'; // processFile() behandelt das still, ohne Fehlerkarte
+        reject(err);
+        return;
+      }
       reject(new Error(stalled
         ? `Upload hängt – seit ${STALL_MS / 1000} Sekunden keine Verbindung zu AssemblyAI. Bitte Internetverbindung prüfen und erneut versuchen.`
         : 'Upload abgebrochen.'));
