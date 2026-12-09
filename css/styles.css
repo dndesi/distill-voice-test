@@ -1441,6 +1441,41 @@
     .person-card:hover { border-color: var(--accent); transform: translateY(-2px); }
     .person-avatar, .person-avatar-placeholder { flex-shrink: 0; border-radius: 50%; object-fit: cover; }
     .person-avatar-placeholder { display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent2); font-weight: 700; }
+    /* v7.5: Personen-Listenansicht + Suche */
+    .person-search-wrap {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 14px;
+      background: var(--surface2); border: 1px solid var(--border); border-radius: 8px;
+      padding: 6px 12px; color: var(--muted);
+    }
+    .person-search-wrap:focus-within { border-color: var(--accent); }
+    .person-search-wrap input {
+      flex: 1; background: none; border: none; outline: none;
+      color: var(--text); font-size: 0.85rem; padding: 4px 0;
+    }
+    .person-list { display: flex; flex-direction: column; gap: 6px; }
+    .person-row {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 9px 14px; cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .person-row:hover { border-color: var(--accent); }
+    .person-row-me {
+      border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+      background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 8%, transparent), color-mix(in srgb, var(--accent2) 6%, transparent));
+      margin-bottom: 6px;
+    }
+    .person-row-main { flex: 1; min-width: 0; }
+    .person-row-name { font-size: 0.92rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .person-row-badge {
+      font-size: 0.62rem; font-weight: 700; color: var(--accent2); text-transform: uppercase;
+      letter-spacing: 0.06em; margin-left: 6px;
+    }
+    .person-row-meta { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .person-row-topics { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; max-width: 45%; }
+    @media (max-width: 600px) {
+      .person-row-topics { display: none; }
+    }
     .person-card-name { font-size: 1.05rem; font-weight: 700; margin-bottom: 4px; }
     .person-card-meta { font-size: 0.75rem; color: var(--muted); margin-bottom: 10px; }
     .person-card-topics { display: flex; flex-wrap: wrap; gap: 4px; }

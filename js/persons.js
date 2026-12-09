@@ -276,15 +276,17 @@ function renderPersonsView() {
   const meinTopics = meine.topTopics.slice(0,3).map(t=>t.topic);
   const unclear = getSessionsUnclearSpeakers();
 
-  const meinCard = `
-    <div class="person-card" onclick="renderMeinProfil()" style="
-      border-color: color-mix(in srgb, var(--accent) 40%, transparent);
-      background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 8%, transparent), color-mix(in srgb, var(--accent2) 6%, transparent));">
-      <div style="font-size:0.67rem; font-weight:700; color:var(--accent2); letter-spacing:0.06em; text-transform:uppercase; margin-bottom:4px">${escHtml(ownerName || 'Ich')}</div>
-      <div class="person-card-name">${escHtml(ownerName || 'Mein Profil')}</div>
-      <div class="person-card-meta">${meine.sessions.length} Gespräch${meine.sessions.length!==1?'e':''} · alle Sitzungen</div>
-      <div class="person-card-topics">${meinTopics.map(t=>`<span class="person-topic-chip">${escHtml(t)}</span>`).join('')}</div>
+  // v7.5: Listenansicht statt Kacheln, immer alphabetisch
+  const meinRow = `
+    <div class="person-row person-row-me" onclick="renderMeinProfil()">
+      ${_avatarHtml(ownerName || 'Ich', 32, false)}
+      <div class="person-row-main">
+        <div class="person-row-name">${escHtml(ownerName || 'Mein Profil')} <span class="person-row-badge">Ich</span></div>
+        <div class="person-row-meta">${meine.sessions.length} Gespräch${meine.sessions.length!==1?'e':''} · alle Sitzungen</div>
+      </div>
+      <div class="person-row-topics">${meinTopics.map(t=>`<span class="person-topic-chip">${escHtml(t)}</span>`).join('')}</div>
     </div>`;
+  const sortedPersons = [...persons].sort((a, b) => a.name.localeCompare(b.name, 'de', { sensitivity: 'base' }));
 
   const hidden = getHiddenPersons();
   const showHidden = el.dataset.showHidden === '1';
@@ -292,11 +294,11 @@ function renderPersonsView() {
   el.innerHTML = `<div style="max-width:900px; margin:0 auto; padding:4px 0 32px">
     <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:20px">
       <h2 style="font-size:1.1rem; font-weight:700; display:flex;align-items:center;gap:7px">${icon('users',16)} Personen-Profile <button class="help-icon" data-help="Automatisch erkannte Gesprächspartner aus allen Sitzungen. Jede Person hat ein Profil mit Wünschen, Vereinbarungen, offenen Themen und Sitzungsverlauf." onclick="showHelpTooltip(this)">?</button></h2>
-      <div style="display:flex;gap:8px;align-items:center">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
         ${hidden.length ? `<button onclick="toggleHiddenPersons()" style="background:none;border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:0.78rem;color:var(--muted);cursor:pointer">
           ${showHidden ? 'Ausgeblendete verbergen' : `${hidden.length} ausgeblendet`}
         </button>` : ''}
-        <span style="font-size:0.78rem; color:var(--muted)">${persons.length} Person${persons.length!==1?'en':''} + du</span>
+        <span id="personsCount" style="font-size:0.78rem; color:var(--muted)">${persons.length} Person${persons.length!==1?'en':''} + du</span>
         <button onclick="runSyncPersonsFromSpeakers()" title="Einmalige Nachholung für bestehende Sitzungen – neue Sitzungen übernehmen Sprecher automatisch" style="background:none;border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:0.78rem;color:var(--muted);cursor:pointer">
           ${icon('refresh-cw',12,'margin-right:4px;vertical-align:middle')}Personen aus Sprechern nachtragen
         </button>
@@ -320,23 +322,29 @@ function renderPersonsView() {
       </div>
     </div>` : ''}
 
-    <div class="person-grid">
-      ${meinCard}
-      ${persons.map(p => {
+    <div class="person-search-wrap">
+      ${icon('search',14)}
+      <input type="search" id="personsSearch" placeholder="Person oder Thema suchen…" autocomplete="off" oninput="filterPersonsList(this.value)">
+    </div>
+    <div class="person-list" id="personsList">
+      ${meinRow}
+      ${sortedPersons.map(p => {
         const topicCount = {};
         p.topics.forEach(t => { topicCount[t] = (topicCount[t]||0)+1; });
         const top3 = Object.entries(topicCount).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([t])=>t);
         const lastDate = p.lastDate ? new Date(p.lastDate).toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric'}) : '–';
-        return `<div class="person-card" onclick="renderPersonProfile('${escHtml(p.name).replace(/'/g,"\\'")}')">
-          <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px">
-            ${_avatarHtml(p.name, 40, false)}
-            <div class="person-card-name" style="margin-bottom:0">${escHtml(p.name)}</div>
+        const searchText = [p.name, ...p.topics].join(' ').toLowerCase();
+        return `<div class="person-row" data-search="${escHtml(searchText)}" onclick="renderPersonProfile('${escHtml(p.name).replace(/'/g,"\\'")}')">
+          ${_avatarHtml(p.name, 32, false)}
+          <div class="person-row-main">
+            <div class="person-row-name">${escHtml(p.name)}</div>
+            <div class="person-row-meta">${p.count} Gespräch${p.count!==1?'e':''} · zuletzt ${lastDate}</div>
           </div>
-          <div class="person-card-meta">${p.count} Gespräch${p.count!==1?'e':''} · zuletzt ${lastDate}</div>
-          <div class="person-card-topics">${top3.map(t=>`<span class="person-topic-chip">${escHtml(t)}</span>`).join('')}</div>
+          <div class="person-row-topics">${top3.map(t=>`<span class="person-topic-chip">${escHtml(t)}</span>`).join('')}</div>
         </div>`;
       }).join('')}
     </div>
+    <div id="personsNoResult" style="display:none; font-size:0.8rem; color:var(--muted); margin-top:16px; text-align:center">Keine Person gefunden.</div>
     ${persons.length === 0 ? `<div style="font-size:0.8rem; color:var(--muted); margin-top:16px; text-align:center">
       Trage bei neuen Sitzungen im Feld "Beteiligte Personen" ein, mit wem du gesprochen hast.
     </div>` : ''}
@@ -346,20 +354,37 @@ function renderPersonsView() {
       <div style="font-size:0.78rem; color:var(--muted); margin-bottom:12px; display:flex;align-items:center;gap:6px">
         ${icon('eye-off',13)} Ausgeblendete Personen
       </div>
-      <div class="person-grid">
-        ${hidden.map(name => `
-          <div class="person-card" style="opacity:0.5;border-style:dashed">
-            <div class="person-card-name">${escHtml(name)}</div>
-            <div class="person-card-meta" style="margin-top:8px">
-              <button onclick="unhidePerson('${escHtml(name).replace(/'/g,"\\'")}'); event.stopPropagation()"
-                style="background:none;border:1px solid var(--border);border-radius:6px;padding:3px 10px;font-size:0.75rem;color:var(--text);cursor:pointer">
-                Einblenden
-              </button>
-            </div>
+      <div class="person-list">
+        ${[...hidden].sort((x, y) => x.localeCompare(y, 'de', { sensitivity: 'base' })).map(name => `
+          <div class="person-row" style="opacity:0.5;border-style:dashed;cursor:default">
+            ${_avatarHtml(name, 32, false)}
+            <div class="person-row-main"><div class="person-row-name">${escHtml(name)}</div></div>
+            <button onclick="unhidePerson('${escHtml(name).replace(/'/g,"\\'")}'); event.stopPropagation()"
+              style="background:none;border:1px solid var(--border);border-radius:6px;padding:3px 10px;font-size:0.75rem;color:var(--text);cursor:pointer">
+              Einblenden
+            </button>
           </div>`).join('')}
       </div>
     </div>` : ''}
   </div>`;
+}
+
+// v7.5: Personensuche – blendet Zeilen nur ein/aus (kein Neuaufbau, Fokus bleibt im Feld)
+function filterPersonsList(query) {
+  const q = (query || '').trim().toLowerCase();
+  const rows = document.querySelectorAll('#personsList .person-row[data-search]');
+  let visible = 0;
+  rows.forEach(r => {
+    const hit = !q || r.dataset.search.includes(q);
+    r.style.display = hit ? '' : 'none';
+    if (hit) visible++;
+  });
+  const me = document.querySelector('#personsList .person-row-me');
+  if (me) me.style.display = q ? 'none' : '';
+  const cnt = document.getElementById('personsCount');
+  if (cnt) cnt.textContent = q ? `${visible} von ${rows.length} Person${rows.length!==1?'en':''}` : `${rows.length} Person${rows.length!==1?'en':''} + du`;
+  const none = document.getElementById('personsNoResult');
+  if (none) none.style.display = (q && visible === 0) ? '' : 'none';
 }
 
 function renderMeinProfil() {

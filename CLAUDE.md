@@ -2,7 +2,10 @@
 > Pflichtlektüre vor jeder Coding-Session. Bei jeder Versionsänderung aktualisieren.
 
 ## Aktuelle Version
-**v7.4** (Stand: 07.12.2026)
+**v7.5** (Stand: 09.12.2026)
+- Feature: Personen-Seite mit Suche + Listenansicht. `renderPersonsView()` (`js/persons.js`) rendert statt des Kachel-Rasters (`.person-grid`/`.person-card`) eine Liste (`.person-list`/`.person-row`), immer alphabetisch (`localeCompare('de', {sensitivity:'base'})`, lokal sortiert – `getAllPersons()` bleibt unverändert nach letztem Gespräch sortiert, da auch anderswo genutzt). „Mein Profil" als hervorgehobene erste Zeile (`.person-row-me`). Ausgeblendete Personen ebenfalls als alphabetische Liste. Neues Suchfeld `#personsSearch` → neue `filterPersonsList(query)`: blendet Zeilen nur ein/aus (kein Neuaufbau, Fokus bleibt), Treffer über `data-search` (Name + alle Themen, kleingeschrieben), Zähler `#personsCount` zeigt „x von y Personen", `#personsNoResult` bei 0 Treffern; „Mein Profil" wird während einer Suche ausgeblendet. Mit Daniel abgestimmt: nur Listenansicht, kein Umschalter. CSS: `.person-search-wrap`, `.person-list`, `.person-row*`; Themen-Chips ≤600px ausgeblendet. Die alten `.person-card`-Klassen bleiben in `styles.css` (evtl. anderswo genutzt).
+
+## v7.4 (Stand: 07.12.2026)
 - Feature: Upload zu AssemblyAI abbrechen. Neuer Knopf `#progressCancelBtn` („Upload abbrechen") in `#progressCard` (`index.html`), nur während des Uploads sichtbar. `js/assemblyai.js`: neue Globale `_currentUploadXhr`/`_uploadCancelledByUser` + `cancelUpload()`; `uploadAudio()` blendet den Knopf beim Start ein und über ein gemeinsames `done()` (Upload gesendet, Erfolg, Fehler, Abbruch) wieder aus. Nutzer-Abbruch wirft einen Fehler mit `name = 'UploadCancelled'` – `processFile()` entfernt daraufhin die noch leere Sitzung aus `sessions[]` und zeigt einen Toast statt `showErrorCard()`. Stillstands-Abbruch (v7.3) und Netzwerkfehler weiterhin mit Fehlerkarte. Bewusst nicht umgesetzt (mit Daniel abgestimmt): Abbrechen während der laufenden Transkription – der Auftrag liefe bei AssemblyAI trotzdem weiter und würde berechnet. Per Node-Mock verifiziert (Erfolg, Netzwerkfehler, Nutzer-Abbruch, Stillstand; Knopf/Timer/XHR-Referenz in allen Fällen sauber zurückgesetzt).
 - Nicht umgesetzt (von Daniel zurückgestellt): Gliederung nach Kapitelmarken aus Hörbuchdateien und Zeitstempel im Transkript-MD-Export – technisch machbar (Utterances haben `start`, Kapitelmarken ließen sich je nach Format – m4b/m4a bzw. mp3 – im Browser auslesen), Format noch nicht geklärt.
 
@@ -388,6 +391,7 @@ Aktuelle Kacheln: Rollen (v5.89), Foto-Analyse, Lesezeichen, Kontakte/Themen, Au
 ## Changelog-Highlights (letzte Versionen)
 | Version | Datum | Feature/Fix |
 |---|---|---|
+| v7.5 | 09.12.2026 | Feature: Personen-Seite – Suchfeld (Name + Themen) + alphabetische Listenansicht statt Kacheln |
 | v7.4 | 07.12.2026 | Feature: Knopf „Upload abbrechen" während des AssemblyAI-Uploads – leere Sitzung wird entfernt, Toast statt Fehlerkarte |
 | v7.3 | 06.12.2026 | Fix/UX: AssemblyAI-Upload mit echtem Fortschritt (XMLHttpRequest, MB-Anzeige) + Abbruch nach 60 s Stillstand |
 | v7.2 | 06.12.2026 | Feature: Häkchen „Audiodatei in Google Drive speichern" (Audio- und Import-Tab, Standard an) |
