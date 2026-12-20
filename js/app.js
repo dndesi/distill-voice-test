@@ -541,6 +541,20 @@ function copyWorkerCode() {
   navigator.clipboard.writeText(code).then(() => showToast('Worker-Code kopiert', 'success'));
 }
 
+// v7.6: liest die Fehlermeldung aus der API-Antwort (Anthropic: error.message, Mistral: message/detail)
+// und hängt sie als " – …" an. Liefert '' wenn keine lesbare Meldung vorhanden ist.
+async function _apiErrorDetail(res) {
+  try {
+    const data = await res.json();
+    let msg = data?.error?.message || data?.message || data?.detail || '';
+    if (typeof msg !== 'string') msg = JSON.stringify(msg);
+    msg = msg.trim();
+    if (!msg) return '';
+    if (msg.length > 200) msg = msg.slice(0, 200) + '…';
+    return ' – ' + msg;
+  } catch (e) { return ''; }
+}
+
 async function testApiKeys() {
   const resultEl = document.getElementById('apiTestResult');
   const asmKey = document.getElementById('apiKeyInput').value.trim();
@@ -589,11 +603,13 @@ async function testApiKeys() {
           messages: [{ role: 'user', content: 'Antworte nur: ok' }]
         })
       });
+      // v7.6: Fehlermeldung von Anthropic mit anzeigen (z.B. HTTP 400 = Guthaben aufgebraucht)
+      const antDetail = res.ok ? '' : await _apiErrorDetail(res);
       entries.push(res.ok
         ? { status:'ok',    text:'Anthropic: Verbunden' }
-        : res.status === 401 ? { status:'error', text:'Anthropic: Key ungültig (401)' }
-        : res.status === 403 ? { status:'error', text:'Anthropic: Zugriff verweigert (403)' }
-        : { status:'warn', text:`Anthropic: HTTP ${res.status}` });
+        : res.status === 401 ? { status:'error', text:'Anthropic: Key ungültig (401)' + antDetail }
+        : res.status === 403 ? { status:'error', text:'Anthropic: Zugriff verweigert (403)' + antDetail }
+        : { status:'error', text:`Anthropic: HTTP ${res.status}` + antDetail });
     } catch (e) { entries.push({ status:'error', text:'Anthropic: Netzwerkfehler — ' + e.message }); }
   } else {
     entries.push({ status:'none', text:'Anthropic: Kein Key eingegeben' });
@@ -614,10 +630,11 @@ async function testApiKeys() {
           messages: [{ role: 'user', content: 'Antworte nur: ok' }]
         })
       });
+      const mstDetail = res.ok ? '' : await _apiErrorDetail(res); // v7.6
       entries.push(res.ok
         ? { status:'ok',    text:'Mistral: Verbunden' }
-        : res.status === 401 ? { status:'error', text:'Mistral: Key ungültig (401)' }
-        : { status:'warn', text:`Mistral: HTTP ${res.status}` });
+        : res.status === 401 ? { status:'error', text:'Mistral: Key ungültig (401)' + mstDetail }
+        : { status:'warn', text:`Mistral: HTTP ${res.status}` + mstDetail });
     } catch (e) { entries.push({ status:'error', text:'Mistral: Netzwerkfehler — ' + e.message }); }
   } else {
     entries.push({ status:'none', text:'Mistral: Kein Key eingegeben' });
