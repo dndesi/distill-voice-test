@@ -2,7 +2,10 @@
 > Pflichtlektüre vor jeder Coding-Session. Bei jeder Versionsänderung aktualisieren.
 
 ## Aktuelle Version
-**v7.6** (Stand: 21.12.2026)
+**v7.7** (Stand: 21.12.2026)
+- Fix: Mistral-Analysen und -Chats brachen mit „textVal.trim is not a function" ab. Ursache: `_mistralFetchWithRetry()` (`js/aiProvider.js`) rief `.trim()` direkt auf `choices[0].message.content` auf – Mistral liefert `content` laut API aber entweder als String oder als Liste von Abschnitten; neuere Modelle mit Denkphase (vermutlich zeigt `mistral-large-latest` inzwischen auf so eines) liefern immer eine Liste `[{type:'thinking', thinking:[…]}, {type:'text', text:'…'}]`. Fix: neue Hilfsfunktion `_mistralContentToText(content)` – String → getrimmt, Array → alle `type:'text'`-Abschnitte zusammengesetzt, `thinking` bewusst verworfen (Denkweg soll nicht in Analysen/JSON landen), sonst ''. Leere Antwort → bestehende Meldung „leerer Content". Wirkt für alle Mistral-Aufrufe. Ollama (`message.content`, immer String) unverändert. Per Node-Test verifiziert (String, thinking+text, mehrere text-Abschnitte, nur thinking, null/undefined/leer).
+
+## v7.6 (Stand: 21.12.2026)
 - UX/Diagnose: „Verbindung testen" (`testApiKeys()`, `js/app.js`) zeigte bei Fehlern nur „Anthropic: HTTP 400" – die eigentliche Meldung der API wurde verworfen. Anlass: Daniels Claude-Key lieferte HTTP 400, Ursache war ohne Meldung nicht erkennbar (bei Anthropic bedeutet 400 bei gültigem Key typischerweise „Your credit balance is too low", ein Guthaben-Problem in der Claude Console, kein Code-Fehler – ein claude.ai-Abo deckt die API nicht ab). Neue Hilfsfunktion `_apiErrorDetail(res)` liest `error.message` (Anthropic) bzw. `message`/`detail` (Mistral) aus der Fehlerantwort, kürzt auf 200 Zeichen und hängt sie als „ – …" an den Test-Eintrag an (Ausgabe weiterhin über `escHtml()`). Anthropic-Fehler außer 401/403 jetzt `error` (rot) statt `warn`. `_claudeFetchWithRetry()` (`js/claude.js`) zeigte die API-Meldung bei Analysen schon vorher und bleibt unverändert. Per Node-Test verifiziert (Anthropic-Format, Mistral-Format, Objekt-`detail`, kein JSON, leere Antwort).
 
 ## v7.5 (Stand: 09.12.2026)
@@ -394,6 +397,7 @@ Aktuelle Kacheln: Rollen (v5.89), Foto-Analyse, Lesezeichen, Kontakte/Themen, Au
 ## Changelog-Highlights (letzte Versionen)
 | Version | Datum | Feature/Fix |
 |---|---|---|
+| v7.7 | 21.12.2026 | Fix: Mistral-Antworten als Abschnitts-Liste (Denkphase) – „textVal.trim is not a function“ behoben (_mistralContentToText) |
 | v7.6 | 21.12.2026 | UX: API-Test zeigt die Fehlermeldung von Anthropic/Mistral statt nur „HTTP 400“ (_apiErrorDetail) |
 | v7.5 | 09.12.2026 | Feature: Personen-Seite – Suchfeld (Name + Themen) + alphabetische Listenansicht statt Kacheln |
 | v7.4 | 07.12.2026 | Feature: Knopf „Upload abbrechen" während des AssemblyAI-Uploads – leere Sitzung wird entfernt, Toast statt Fehlerkarte |

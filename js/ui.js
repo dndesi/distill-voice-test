@@ -544,7 +544,7 @@ function toggleContactsView() {
 function exportArchPdf() {
   const el = document.getElementById('archView');
   if (!el) return;
-  const title = 'Distill Voice – Systemarchitektur v7.6';
+  const title = 'Distill Voice – Systemarchitektur v7.7';
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${title}</title>
   <style>
     body { font-family: -apple-system, sans-serif; margin: 20px; color: #1a1a2e; background: #fff; }
@@ -665,7 +665,7 @@ function renderArchView() {
     <div style="margin-bottom:14px; font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.1em; color:var(--muted)">Wichtige Datenflüsse</div>
     <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:10px; margin-bottom:24px">
       ${flowCard('Mic / Datei → AssemblyAI', 'Transkription', 'Audio → Upload → Polling → Utterances mit Speaker-Labels (A/B/C…)', '#fbbf24')}
-      ${flowCard('Browser → Claude/Mistral/Ollama', 'KI-Analyse', 'Transkript (opt. anonymisiert) → aiProvider.js wählt Anbieter (v6.63: auch lokales Ollama) → Analyse: Gesprächs/Arbeit/Gedanken, 360°, Kapitel, Mindmap', '#a78bfa')}
+      ${flowCard('Browser → Claude/Mistral/Ollama', 'KI-Analyse', 'Transkript (opt. anonymisiert) → aiProvider.js wählt Anbieter (v6.63: auch lokales Ollama) → Analyse: Gesprächs/Arbeit/Gedanken, 360°, Kapitel, Mindmap · v7.7: Mistral-Antworten als Abschnitts-Liste (Denkphase) werden über _mistralContentToText() gelesen, nur type:\'text\' zählt', '#a78bfa')}
       ${flowCard('Browser → Google Drive', 'Cloud-Speicherung', 'Sitzung als JSON + Audio-Datei → Drive-Ordner → geladen beim nächsten Login', '#34d399')}
       ${flowCard('Browser → Google Calendar', 'Termine eintragen', 'Gewählte KI erkennt Termine im Transkript → RFC3339 Event → Calendar API v3 (POST)', '#60a5fa')}
       ${flowCard('Browser → Gmail', 'Entwürfe erstellen', 'Gewählte KI generiert E-Mails → Base64url → Gmail Drafts API → User sendet selbst ab', '#f472b6')}

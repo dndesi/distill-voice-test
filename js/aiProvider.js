@@ -61,6 +61,21 @@ function _providerOverrideFromValue(value) {
 // von addTokensToSession() gelesen (Kosten-Log, v6.58).
 let _lastAiCallMeta = { provider: 'claude', model: 'claude-sonnet-4-6' };
 
+// v7.7: Mistral liefert message.content entweder als String oder (v.a. bei Modellen mit Denkphase)
+// als Liste von Abschnitten, z.B. [{type:'thinking', thinking:[…]}, {type:'text', text:'…'}].
+// Nur die "text"-Abschnitte ergeben die Antwort – "thinking" (Denkweg) wird bewusst verworfen.
+function _mistralContentToText(content) {
+  if (typeof content === 'string') return content.trim();
+  if (Array.isArray(content)) {
+    return content
+      .filter(c => c && c.type === 'text' && typeof c.text === 'string')
+      .map(c => c.text)
+      .join('')
+      .trim();
+  }
+  return '';
+}
+
 // v5.69-Pendant für Mistral: bei 429 (Rate-Limit) bis zu 2× mit Pause wiederholen
 async function _mistralFetchWithRetry(body, label) {
   const MAX_RETRIES = 2;
@@ -84,10 +99,10 @@ async function _mistralFetchWithRetry(body, label) {
     }
     if (res.ok) {
       const data = await res.json();
-      const textVal = data?.choices?.[0]?.message?.content;
+      const textVal = _mistralContentToText(data?.choices?.[0]?.message?.content);
       if (!textVal) throw new Error('Mistral hat keine Antwort zurückgegeben (leerer Content). Bitte erneut versuchen.');
       return {
-        text: textVal.trim(),
+        text: textVal,
         inputTokens:  data.usage?.prompt_tokens     || 0,
         outputTokens: data.usage?.completion_tokens || 0,
       };
